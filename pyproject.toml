@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "depthwall"
+version = "0.1.0"
+description = "Turn artwork into Wallpaper Engine parallax kits: depth map, cut-out layers, fitted to an ultrawide canvas."
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "opencv-python-headless>=4.9",
+    "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+# pick ONE runtime (they conflict with each other)
+cpu = ["onnxruntime>=1.20"]
+cuda = ["onnxruntime-gpu[cuda,cudnn]>=1.21"]
+directml = ["onnxruntime-directml>=1.20"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+depthwall = "depthwall.cli:main"
+
+[tool.setuptools]
+packages = ["depthwall"]
+
+[tool.setuptools.package-data]
+depthwall = ["weights/*.onnx"]
