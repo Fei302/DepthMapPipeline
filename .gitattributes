@@ -1,0 +1,3 @@
+# keep model weights byte-exact (git otherwise guesses they are text and may convert line endings)
+*.onnx binary
+*.npz binary

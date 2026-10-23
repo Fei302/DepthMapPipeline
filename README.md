@@ -77,7 +77,7 @@ depthwall art.png --fit cover --focus 0.5,0.3      # fill the screen, keep the u
 depthwall art.png --fit blur                       # letterbox on a blurred copy instead of extending
 depthwall art.png --layers 3                       # background / mid / front
 depthwall art.png --thresholds 0.4                 # move the character/background cut (0..1, higher = less in front)
-depthwall art.png --detail-max-mp 3                # sharper detail pass; fine on 16 GB VRAM
+depthwall art.png --detail-max-mp 1.2              # sharper detail pass, needs much more VRAM (see below)
 depthwall art.png --outline 5 --smooth 8           # thicker lineart, softer depth
 depthwall art.png --upscale off
 ```
@@ -93,6 +93,18 @@ depthwall art.png --depth-from output\art\depth.png
 This rebuilds the layers and previews from your edited map.
 
 `depthwall --help` lists everything.
+
+### If it's slow or your PC bogs down
+
+The depth model is a vision transformer, so its memory use grows with the **square** of the image's pixel count. A large detail pass can overflow the GPU's VRAM. On Windows the NVIDIA driver doesn't fail when that happens: it quietly spills into system RAM ("Shared GPU memory" in Task Manager), and everything slows to a crawl. You'll see dedicated GPU memory pinned at full and shared memory climbing.
+
+- `depthwall` caps ONNX Runtime at **VRAM minus 3 GB** by default, so an overflow becomes an error it catches. It then retries the detail pass smaller. Lower the cap with `--gpu-mem-gb 10` if other apps need VRAM (Wallpaper Engine itself uses some).
+- The default detail pass for Large is 1.0 MP. If you raise it with `--detail-max-mp`, raise it a little at a time.
+- For a hard guarantee, open NVIDIA Control Panel → *Manage 3D settings* → **CUDA - Sysmem Fallback Policy** and set it to **Prefer No Sysmem Fallback**. You can apply it to everything, or only to `python.exe` from your venv. With that set, an overflow is always an error and never a slowdown.
+
+A healthy run on the GPU takes seconds per step, not minutes.
+
+The occasional `Memcpy nodes are added to the graph` warning from older versions was harmless: a few small operations ran on the CPU. It's now silenced.
 
 ## Into Wallpaper Engine
 

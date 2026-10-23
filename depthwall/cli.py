@@ -50,7 +50,8 @@ def parse_args(argv=None):
     g.add_argument("--model-dir", type=Path, help="where model files are cached (default: ./models)")
     g.add_argument("--base", type=int, default=518, help="base pass short side (default 518, the model's native scale)")
     g.add_argument("--detail", type=int, default=1036, help="detail pass short side, 0 to disable (default 1036)")
-    g.add_argument("--detail-max-mp", type=float, default=1.4, help="detail pass pixel cap in megapixels (default 1.4; raise on a big GPU)")
+    g.add_argument("--detail-max-mp", type=float, help="detail pass pixel cap in megapixels (default 1.0 for large, 1.4 for small/base). Memory grows with the square of this")
+    g.add_argument("--gpu-mem-gb", type=float, help="cap on ONNX Runtime's GPU memory (default: VRAM minus 3 GB). Stops spilling into slow shared memory")
     g.add_argument("--no-tta", action="store_true", help="skip the flipped second pass (2x faster, slightly noisier)")
     g.add_argument("--outline", type=int, default=3, help="outline compensation in px (default 3; 0 = off)")
     g.add_argument("--smooth", type=int, default=6, help="edge-aware smoothing radius in px (default 6; 0 = off)")
@@ -125,12 +126,14 @@ def process(path: Path, args, model_holder: dict):
                 print("  reusing cached upscale")
                 rgb = load_rgb(ucache)
             else:
-                if "upscaler" not in model_holder:
-                    from .upscale import Upscaler
+                from .upscale import Upscaler
 
-                    model_holder["upscaler"] = Upscaler(args.device)
-                print(f"  upscaling 4x with Real-ESRGAN anime ({model_holder['upscaler'].device})")
-                rgb = model_holder["upscaler"](rgb)
+                # created per image and freed right after, so its GPU memory is
+                # released before the depth model needs it
+                up = Upscaler(args.device, args.gpu_mem_gb)
+                print(f"  upscaling 4x with Real-ESRGAN anime ({up.device})")
+                rgb = up(rgb)
+                del up
                 save_png(rgb, ucache)
                 ukey.write_text(key)
         h, w = rgb.shape[:2]
@@ -158,13 +161,14 @@ def process(path: Path, args, model_holder: dict):
                 avail = ort.get_available_providers()
                 gpu = device in ("cuda", "dml") or (device == "auto" and any(p in avail for p in ("CUDAExecutionProvider", "DmlExecutionProvider")))
                 name = "large" if gpu else "small"
-            model_holder["model"] = DepthModel(name, device, args.model_dir)
+            model_holder["model"] = DepthModel(name, device, args.model_dir, args.gpu_mem_gb)
             m = model_holder["model"]
             print(f"  model: {m.name} on {m.active}")
         model = model_holder["model"]
+        detail_mp = args.detail_max_mp or (1.0 if model.name == "large" else 1.4)
         # cache the network output so re-runs that only change canvas/refine/layer
         # options are fast
-        key = f"{model.name}|{args.base}|{args.detail}|{args.detail_max_mp}|{not args.no_tta}|{rgb.shape}|{path.stat().st_mtime_ns}|{args.upscale_cmd}"
+        key = f"{model.name}|{args.base}|{args.detail}|{detail_mp}|{not args.no_tta}|{rgb.shape}|{path.stat().st_mtime_ns}|{args.upscale_cmd}"
         cache = out / "raw_depth_cache.npz"
         raw = None
         if cache.exists():
@@ -176,7 +180,7 @@ def process(path: Path, args, model_holder: dict):
             except Exception:
                 raw = None
         if raw is None:
-            raw = dp.estimate(model, rgb, args.base, args.detail, int(args.detail_max_mp * 1e6), not args.no_tta)
+            raw = dp.estimate(model, rgb, args.base, args.detail, int(detail_mp * 1e6), not args.no_tta)
             np.savez_compressed(cache, depth=raw.astype(np.float32), key=key)
         bg = None
         if plan.mode == "extend":

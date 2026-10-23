@@ -15,8 +15,8 @@ SCALE = 4
 
 
 class Upscaler:
-    def __init__(self, device: str = "auto"):
-        self.session, self.device = create_session(WEIGHTS, device)
+    def __init__(self, device: str = "auto", gpu_mem_gb: float | None = None):
+        self.session, self.device = create_session(WEIGHTS, device, gpu_mem_gb)
         self.tile = 192 if self.device == "cpu" else 512
         self.pad = 12
 
