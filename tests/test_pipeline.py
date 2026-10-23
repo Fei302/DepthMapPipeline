@@ -112,6 +112,25 @@ def test_cli_with_depth_map(tmp_path):
     assert info["depth"] == "white = near"
 
 
+def test_sprites_found_cut_and_removed(tmp_path):
+    img, depth = synthetic(1200, 600)
+    petal = (220, 30, 30)
+    cv2.ellipse(img, (120, 100), (22, 14), 30, 0, 360, petal, -1)  # in the background
+    cv2.ellipse(img, (1050, 480), (18, 12), -20, 0, 360, petal, -1)
+    cv2.putText(img, "ABC", (900, 120), cv2.FONT_HERSHEY_SIMPLEX, 2, (230, 40, 40), 4)  # text: must be ignored
+    src, dmap = tmp_path / "a.png", tmp_path / "a_d.png"
+    Image.fromarray(img).save(src)
+    Image.fromarray((depth * 255).astype(np.uint8)).save(dmap)
+    out = tmp_path / "out"
+    main([str(src), "--depth-from", str(dmap), "-o", str(out), "--size", "1200x600", "--upscale", "off", "--no-preview", "--sprites"])
+    info = json.loads((out / "a" / "info.json").read_text())
+    assert info["sprites"]["found"] == 2
+    spr = np.array(Image.open(out / "a" / "sprites" / "sprite_0.png"))
+    assert spr.shape[2] == 4 and spr[..., 3].max() == 255 and spr[0, 0, 3] == 0
+    canvas = np.array(Image.open(out / "a" / "canvas.png"))
+    assert np.abs(canvas[100, 120].astype(float) - np.array(BG)).max() < 25  # petal painted out
+
+
 def test_upscaler_runs():
     from depthwall.upscale import Upscaler
 

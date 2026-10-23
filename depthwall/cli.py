@@ -64,6 +64,8 @@ def parse_args(argv=None):
     g.add_argument("--thresholds", help="manual layer cut points in 0..1, e.g. 0.35,0.7")
     g.add_argument("--margin", type=int, help="how far (px) hidden areas are filled behind nearer layers (default 3%% of width)")
     g.add_argument("--no-preview", action="store_true", help="skip preview GIFs")
+    g.add_argument("--sprites", action="store_true", help="cut small floating things (petals, leaves, embers) out of the background as particle textures, and paint them out of the canvas")
+    g.add_argument("--sprites-skip", help="sprite numbers to leave alone, from sprites/overview.jpg, e.g. 1,3")
     return p.parse_args(argv)
 
 
@@ -193,6 +195,30 @@ def process(path: Path, args, model_holder: dict):
         raw_canvas = cv.apply(plan, raw, "depth", bg)
         depth = dp.refine(raw_canvas, canvas, args.outline, args.smooth, blur_px=args.blur, gamma=args.gamma)
 
+    sprite_info = None
+    if args.sprites:
+        from . import sprites as sp
+
+        if args.thresholds:
+            cut = float(args.thresholds.split(",")[0])
+        else:
+            cut = ly.multi_otsu(depth[::4, ::4].ravel(), 3)[0]
+        front = ly.clean_mask(depth > cut, close_px=max(3, int(tw * 0.012)))
+        found = sp.detect(canvas, front)
+        skip = {int(v) for v in args.sprites_skip.split(",")} if args.sprites_skip else set()
+        use = [s for s in found if s.idx not in skip]
+        sdir = out / "sprites"
+        sdir.mkdir(exist_ok=True)
+        for old in sdir.glob("*"):
+            old.unlink()
+        Image.fromarray(sp.overview(canvas, found)).save(sdir / "overview.jpg", quality=88)
+        for s in use:
+            Image.fromarray(sp.cutout(canvas, s)).save(sdir / f"sprite_{s.idx}.png")
+        if use:
+            canvas, depth = sp.remove(canvas, depth, sp.removal_mask(depth.shape, use))
+        sprite_info = {"found": len(found), "used": [s.idx for s in use], "removed_from_canvas": bool(use)}
+        print(f"  sprites: found {len(found)}, cut out and removed {len(use)} (see sprites/overview.jpg)")
+
     save_png(canvas, out / "canvas.png")
     d8 = np.clip(depth * 255 + 0.5, 0, 255).astype(np.uint8)
     save_png(d8, out / "depth.png")
@@ -208,6 +234,8 @@ def process(path: Path, args, model_holder: dict):
         "depth": "white = near",
         "model": getattr(model_holder.get("model"), "name", None) if not args.depth_from else f"from {args.depth_from}",
     }
+    if sprite_info:
+        info["sprites"] = sprite_info
 
     layers = []
     if args.layers and args.layers > 1:

@@ -126,6 +126,30 @@ Two ways to use the kit. Try the first one first.
 
 You can also combine the two: layers for the big separation, plus Depth Parallax on the front layer for depth within the character.
 
+### Falling petals / leaves from the art itself
+
+If the art has small things floating in the background (petals, leaves, embers), `--sprites` cuts them out as transparent PNGs. It also paints them out of the canvas, so the static copies don't sit frozen while particle copies fall past them:
+
+```powershell
+depthwall art.png --sprites
+depthwall art.png --sprites --sprites-skip 2     # leave sprite 2 where it is
+```
+
+You get `sprites/sprite_0.png` (largest first) and so on, plus `sprites/overview.jpg` showing what was found and the number of each. Only blobs in the background count (not on the character), and text is ignored. The depth result is cached, so re-running with `--sprites` takes seconds. Then re-import the new `canvas.png` and `depth.png`, since the petals are now gone from both.
+
+In Wallpaper Engine ([particle docs](https://docs.wallpaperengine.io/en/scene/particles/tutorial/getting_started.html)):
+
+1. **Add Asset**. Either pick a falling-leaves particle preset and edit it, or add a blank **Particle System**.
+2. Select the layer, click **Edit**, and in **Material** use **Browse** next to **Albedo**, or drag `sprite_0.png` into the particle editor.
+3. If the preset tints its particles, set its colour initializer to white. Otherwise your red petals get recoloured.
+4. For "a few petals drifting" rather than "a storm", keep the count and rate low. Rotation and turbulence make them flutter instead of sliding.
+5. For variety, add a second particle system using another sprite.
+
+### Clock and audio-reactive bits
+
+- **Clock:** **Add Asset** → the **Clock** preset (a configurable text layer: 12/24h, font, size). It's script-driven, so it only ticks in **Run Preview** or on the desktop, not in the editor ([docs](https://docs.wallpaperengine.io/en/scene/first/assets.html)).
+- **Audio:** any property can be bound to the music with SceneScript. The editor's Snippets include **Audio Scale**, which makes a layer pulse with the bass ([docs](https://docs.wallpaperengine.io/en/scene/scenescript/tutorial/audio.html)). For full spectrum bars, use a Workshop asset or a custom SceneScript.
+
 The preview GIFs only approximate these effects. They are not WE's actual shader.
 
 ## Tests
