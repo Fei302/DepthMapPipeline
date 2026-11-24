@@ -150,6 +150,26 @@ In Wallpaper Engine ([particle docs](https://docs.wallpaperengine.io/en/scene/pa
 - **Clock:** **Add Asset** → the **Clock** preset (a configurable text layer: 12/24h, font, size). It's script-driven, so it only ticks in **Run Preview** or on the desktop, not in the editor ([docs](https://docs.wallpaperengine.io/en/scene/first/assets.html)).
 - **Audio:** any property can be bound to the music with SceneScript. The editor's Snippets include **Audio Scale**, which makes a layer pulse with the bass ([docs](https://docs.wallpaperengine.io/en/scene/scenescript/tutorial/audio.html)). For full spectrum bars, use a Workshop asset or a custom SceneScript.
 
+### Template for new wallpapers
+
+`myprojects\_depthwall_template` is a Wallpaper Engine project already set up the way the Edelgard one ended up:
+- the image layer with Depth Parallax and Parallax Depth 0/0;
+- a "Petals" particle layer with drifting, fluttering physics (normal transparency, Parallax Depth 0/0, pre-simulated so the screen starts populated).
+
+To start a new one:
+
+```powershell
+depthwall art.png --sprites
+python tools\new_we_project.py "My Wallpaper" --from output\art
+```
+
+The script copies the template to a new project with that title and drops `canvas.png`, `depth.png` and the sprites into an `_import` folder inside it. Open the project in Wallpaper Engine and swap those files in:
+1. Main image → `canvas.png`.
+2. Depth Parallax → Depth Map → `depth.png`.
+3. Petals → Edit → Material → Albedo → `sprite_0.png`. If the art has no sprites, hide the Petals layer.
+
+Petal tuning (in the particle editor): emitter **rate** and **max count** set how many petals there are; movement **gravity** sets fall speed (y) and wind (x); **turbulence** speed sets the sway.
+
 The preview GIFs only approximate these effects. They are not WE's actual shader.
 
 ## Tests
