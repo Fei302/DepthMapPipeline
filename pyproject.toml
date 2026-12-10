@@ -1,30 +1,31 @@
-[build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+[build-system]                                 # How pip/build should build this package
+requires = ["setuptools>=68"]                  # Tools that must be installed before building
+build-backend = "setuptools.build_meta"        # Use setuptools as the build backend
 
-[project]
-name = "depthwall"
-version = "0.1.0"
-description = "Turn artwork into Wallpaper Engine parallax kits: depth map, cut-out layers, fitted to an ultrawide canvas."
-requires-python = ">=3.11"
-dependencies = [
-    "numpy>=1.26",
-    "opencv-python-headless>=4.9",
-    "pillow>=10.0",
+[project]                                      # Core package metadata (PEP 621)
+name = "depthwall"                             # Distribution name used by pip
+version = "0.1.0"                              # Current package version
+description = "Turn artwork into Wallpaper Engine parallax kits: depth map, cut-out layers, fitted to an ultrawide canvas."  # One-line summary
+requires-python = ">=3.11"                     # Minimum supported Python version
+dependencies = [                               # Packages always installed with depthwall
+    "numpy>=1.26",                             # Array maths for depth maps and images
+    "opencv-python-headless>=4.9",             # Image processing without GUI libraries
+    "pillow>=10.0",                            # Image loading and saving
 ]
 
-[project.optional-dependencies]
+[project.optional-dependencies]                # Extras, installed with pip install .[name]
 # pick ONE runtime (they conflict with each other)
-cpu = ["onnxruntime>=1.20"]
-cuda = ["onnxruntime-gpu[cuda,cudnn]>=1.21"]
-directml = ["onnxruntime-directml>=1.20"]
-dev = ["pytest>=8"]
+cpu = ["onnxruntime>=1.20"]                    # Run the ONNX model on the CPU
+cuda = ["onnxruntime-gpu[cuda,cudnn]>=1.21"]   # Run on NVIDIA GPUs, with CUDA/cuDNN libraries bundled
+directml = ["onnxruntime-directml>=1.20"]      # Run on any DirectX 12 GPU on Windows
+dev = ["pytest>=8"]                            # Test runner for development
 
-[project.scripts]
-depthwall = "depthwall.cli:main"
+[project.scripts]                              # Command-line entry points created on install
+depthwall = "depthwall.cli:main"               # `depthwall` command calls main() in depthwall/cli.py
 
-[tool.setuptools]
-packages = ["depthwall"]
+[tool.setuptools]                              # setuptools-specific settings
+packages = ["depthwall"]                       # Python package(s) to include in the build
 
-[tool.setuptools.package-data]
-depthwall = ["weights/*.onnx"]
+[tool.setuptools.package-data]                 # Non-Python files to ship inside the package
+depthwall = ["weights/*.onnx"]                 # Bundle the ONNX model weights
+pthwall = ["weights/*.onnx"]
