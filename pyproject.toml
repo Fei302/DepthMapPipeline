@@ -7,6 +7,8 @@ name = "depthwall"                             # Distribution name used by pip
 version = "0.1.0"                              # Current package version
 description = "Turn artwork into Wallpaper Engine parallax kits: depth map, cut-out layers, fitted to an ultrawide canvas."  # One-line summary
 requires-python = ">=3.11"                     # Minimum supported Python version
+readme = "README.md"                           # Long description shown on package pages
+license = { file = "LICENSE" }                 # MIT, see LICENSE
 dependencies = [                               # Packages always installed with depthwall
     "numpy>=1.26",                             # Array maths for depth maps and images
     "opencv-python-headless>=4.9",             # Image processing without GUI libraries
@@ -28,4 +30,3 @@ packages = ["depthwall"]                       # Python package(s) to include in
 
 [tool.setuptools.package-data]                 # Non-Python files to ship inside the package
 depthwall = ["weights/*.onnx"]                 # Bundle the ONNX model weights
-pthwall = ["weights/*.onnx"]

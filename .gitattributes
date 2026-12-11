@@ -1,3 +1,6 @@
+# normalize line endings: store text files with LF in the repo, whatever the OS
+* text=auto
+
 # keep model weights byte-exact (git otherwise guesses they are text and may convert line endings)
 *.onnx binary
 *.npz binary

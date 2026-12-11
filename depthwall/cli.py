@@ -68,7 +68,8 @@ def parse_args(argv=None):
     g.add_argument("--sprites-skip", help="sprite numbers to leave alone, from sprites/overview.jpg, e.g. 1,3")
     return p.parse_args(argv)
 
-
+# Collect input files
+# If a folder is given, all images inside it are added. If a file is given, it is added. If a file/folder does not exist, exit with an error.
 def collect(inputs):
     files = []
     for i in inputs:
@@ -80,7 +81,7 @@ def collect(inputs):
             sys.exit(f"not found: {i}")
     return files
 
-
+# Load an image and convert it to RGB, discarding any alpha channel. If the image has an alpha channel, it is composited over a black background.
 def load_rgb(path: Path) -> np.ndarray:
     im = Image.open(path)
     if im.mode in ("RGBA", "LA", "P"):
@@ -89,7 +90,7 @@ def load_rgb(path: Path) -> np.ndarray:
         im = Image.alpha_composite(bg, im)
     return np.array(im.convert("RGB"))
 
-
+# Run an external upscaler command on the given RGB image. The command should contain {in} and {out} placeholders for the input and output file paths. The input image is saved as a temporary PNG file, the command is run, and the output image is loaded and returned as a NumPy array.
 def external_upscale(cmd: str, rgb: np.ndarray) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
         src, dst = Path(td) / "in.png", Path(td) / "out.png"

@@ -28,11 +28,19 @@ def synthetic(w=600, h=800):
 
 
 def test_multi_otsu_separates_clusters():
-    v = np.concatenate([np.random.normal(0.2, 0.03, 5000), np.random.normal(0.8, 0.03, 5000)]).clip(0, 1)
-    (t,) = ly.multi_otsu(v, 2)
-    assert 0.3 < t < 0.7
-    t3 = ly.multi_otsu(np.concatenate([v, np.random.normal(0.5, 0.02, 5000).clip(0, 1)]), 3)
-    assert len(t3) == 2 and t3[0] < 0.5 < t3[1]
+    # Random data stands in for an image's depth values. Each seed gives a different random
+    # dataset, so this checks 25 different ones, and the same 25 on every run (no flaky failures).
+    for seed in range(25):
+        rng = np.random.default_rng(seed)
+        lo = rng.normal(0.2, 0.03, 5000).clip(0, 1)
+        hi = rng.normal(0.8, 0.03, 5000).clip(0, 1)
+        mid = rng.normal(0.5, 0.02, 5000).clip(0, 1)
+        # Any cut inside the empty gap splits the groups equally well, so check the split, not an exact value.
+        (t,) = ly.multi_otsu(np.concatenate([lo, hi]), 2)
+        assert lo.max() < t <= hi.min(), f"seed {seed}"
+        t3 = ly.multi_otsu(np.concatenate([lo, mid, hi]), 3)
+        assert len(t3) == 2, f"seed {seed}"
+        assert lo.max() < t3[0] <= mid.min() and mid.max() < t3[1] <= hi.min(), f"seed {seed}"
 
 
 def test_plan_modes():
