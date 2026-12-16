@@ -165,7 +165,7 @@ The tests use small synthetic images and don't need the depth model.
 ## Licenses
 
 - **This project's code:** MIT, see [`LICENSE`](LICENSE).
-- **Depth Anything V2:** the **Small** model is Apache-2.0. **Base and Large are CC-BY-NC-4.0 (non-commercial only).** That's fine for personal wallpapers and free Workshop uploads; don't use Base or Large for paid work.
+- **Depth Anything V2:** the **Small** model is Apache-2.0. **Base and Large are CC-BY-NC-4.0 (non-commercial only).**
 - **ONNX exports of Depth Anything:** [fabio-sim/Depth-Anything-ONNX](https://github.com/fabio-sim/Depth-Anything-ONNX), Apache-2.0 (see `licenses/`).
 - **Upscaler:** Real-ESRGAN `x4plus_anime_6B` by Xintao Wang, BSD-3-Clause (see `licenses/`), converted to ONNX with `tools/export_realesrgan_onnx.py`.
-- **Your art** belongs to its artists. Only use art you have the right to use. `inputs/` and `output/` are git-ignored so images aren't committed by accident.
+- **Art** belongs to its artists. Only use art you have the right to use. `inputs/` and `output/` are git-ignored so images aren't committed by accident.
